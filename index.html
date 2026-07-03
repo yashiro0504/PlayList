@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlowBoard — YouTube Playlist Workflow</title>
+  <meta name="description" content="YouTube 3채널 플레이리스트 제작 워크플로우 관리 대시보드">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --bg-primary:#0a0a0f;--bg-secondary:#12121a;--bg-card:rgba(255,255,255,0.04);
+      --bg-card-hover:rgba(255,255,255,0.07);--bg-glass:rgba(255,255,255,0.06);
+      --border:rgba(255,255,255,0.08);--border-hover:rgba(255,255,255,0.15);
+      --text-primary:#f0f0f5;--text-secondary:#8a8a9a;--text-muted:#55556a;
+      --phonk-primary:#b44dff;--phonk-secondary:#ff4da6;--phonk-bg:rgba(180,77,255,0.1);--phonk-border:rgba(180,77,255,0.3);--phonk-gradient:linear-gradient(135deg,#b44dff,#ff4da6);
+      --kpop-primary:#4d9fff;--kpop-secondary:#4dfff3;--kpop-bg:rgba(77,159,255,0.1);--kpop-border:rgba(77,159,255,0.3);--kpop-gradient:linear-gradient(135deg,#4d9fff,#4dfff3);
+      --afro-primary:#ff8c4d;--afro-secondary:#ffd04d;--afro-bg:rgba(255,140,77,0.1);--afro-border:rgba(255,140,77,0.3);--afro-gradient:linear-gradient(135deg,#ff8c4d,#ffd04d);
+      --stage-prompt:#b44dff;--stage-suno:#4d9fff;--stage-select:#4dffc3;--stage-video:#ffd04d;--stage-edit:#ff8c4d;--stage-upload:#ff4d6a;
+      --success:#4dffc3;--danger:#ff4d6a;--warning:#ffd04d;
+      --radius:12px;--radius-sm:8px;--radius-lg:16px;
+      --shadow:0 4px 24px rgba(0,0,0,0.4);--transition:0.25s cubic-bezier(0.4,0,0.2,1);
+    }
+    body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-primary);color:var(--text-primary);min-height:100vh;overflow-x:hidden}
+
+    /* BG EFFECTS */
+    .bg-effects{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+    .bg-orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:0.12;animation:orbFloat 20s ease-in-out infinite}
+    .bg-orb-1{width:600px;height:600px;background:var(--phonk-primary);top:-200px;left:-100px}
+    .bg-orb-2{width:500px;height:500px;background:var(--kpop-primary);bottom:-200px;right:-100px;animation-delay:-7s}
+    .bg-orb-3{width:400px;height:400px;background:var(--afro-primary);top:50%;left:50%;animation-delay:-14s}
+    @keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-30px) scale(1.1)}66%{transform:translate(-20px,20px) scale(0.95)}}
+
+    /* LAYOUT */
+    .app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+    /* HEADER */
+    .header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:rgba(10,10,15,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+    .logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;letter-spacing:-0.5px}
+    .logo-icon{width:34px;height:34px;background:var(--phonk-gradient);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px}
+    .logo span{background:linear-gradient(135deg,#fff,#aaa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+
+    /* NAV */
+    .nav-tabs{display:flex;gap:3px;background:var(--bg-glass);border-radius:var(--radius);padding:3px;border:1px solid var(--border)}
+    .nav-tab{padding:8px 16px;border-radius:var(--radius-sm);border:none;background:transparent;color:var(--text-secondary);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:var(--transition);display:flex;align-items:center;gap:6px;white-space:nowrap}
+    .nav-tab:hover{color:var(--text-primary);background:rgba(255,255,255,0.05)}
+    .nav-tab.active{color:var(--text-primary);background:rgba(255,255,255,0.1);box-shadow:0 2px 8px rgba(0,0,0,0.3)}
+
+    .header-actions{display:flex;gap:8px;align-items:center}
+
+    /* BUTTONS */
+    .btn{padding:9px 18px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-glass);color:var(--text-primary);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:var(--transition);display:inline-flex;align-items:center;gap:6px}
+    .btn:hover{background:var(--bg-card-hover);border-color:var(--border-hover);transform:translateY(-1px)}
+    .btn-primary{background:var(--phonk-gradient);border:none;color:#fff;font-weight:600}
+    .btn-primary:hover{opacity:0.9;box-shadow:0 4px 20px rgba(180,77,255,0.3)}
+    .btn-sm{padding:6px 12px;font-size:11px}
+    .btn-icon{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);font-size:16px}
+    .btn-success{background:rgba(77,255,195,0.15);border-color:rgba(77,255,195,0.3);color:var(--success)}
+    .btn-danger{background:rgba(255,77,106,0.15);border-color:rgba(255,77,106,0.3);color:var(--danger)}
+    .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+
+    /* MAIN */
+    .main{flex:1;padding:20px 28px}
+    .tab-content{display:none;animation:fadeIn 0.3s ease}
+    .tab-content.active{display:block}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    /* SECTION TITLE */
+    .section-title{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+    /* ============ DASHBOARD ============ */
+    .dashboard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+    .channel-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px;transition:var(--transition);position:relative;overflow:hidden}
+    .channel-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+    .channel-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:var(--shadow)}
+    .channel-card.phonk{border-color:var(--phonk-border)}.channel-card.phonk::before{background:var(--phonk-gradient)}
+    .channel-card.kpop{border-color:var(--kpop-border)}.channel-card.kpop::before{background:var(--kpop-gradient)}
+    .channel-card.afro{border-color:var(--afro-border)}.channel-card.afro::before{background:var(--afro-gradient)}
+    .channel-header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .channel-icon{width:42px;height:42px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:20px}
+    .channel-card.phonk .channel-icon{background:var(--phonk-bg)}.channel-card.kpop .channel-icon{background:var(--kpop-bg)}.channel-card.afro .channel-icon{background:var(--afro-bg)}
+    .channel-name{font-size:15px;font-weight:700}.channel-sub{font-size:11px;color:var(--text-secondary);margin-top:2px}
+    .channel-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .stat-item{text-align:center}.stat-value{font-size:26px;font-weight:800;letter-spacing:-1px}
+    .channel-card.phonk .stat-value{color:var(--phonk-primary)}.channel-card.kpop .stat-value{color:var(--kpop-primary)}.channel-card.afro .stat-value{color:var(--afro-primary)}
+    .stat-label{font-size:10px;color:var(--text-muted);margin-top:3px;text-transform:uppercase;letter-spacing:0.5px}
+
+    .activity-list{display:flex;flex-direction:column;gap:6px}
+    .activity-item{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);transition:var(--transition)}
+    .activity-item:hover{border-color:var(--border-hover)}
+    .activity-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+    .activity-text{flex:1;font-size:12px}.activity-time{font-size:11px;color:var(--text-muted)}
+    .activity-channel-tag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600}
+
+    .quick-add-section{margin-top:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .quick-add-btn{padding:18px;border-radius:var(--radius-lg);border:2px dashed var(--border);background:transparent;color:var(--text-secondary);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;gap:8px}
+    .quick-add-btn:hover{border-color:var(--border-hover);color:var(--text-primary);background:var(--bg-card)}
+    .quick-add-btn.phonk:hover{border-color:var(--phonk-border);color:var(--phonk-primary)}
+    .quick-add-btn.kpop:hover{border-color:var(--kpop-border);color:var(--kpop-primary)}
+    .quick-add-btn.afro:hover{border-color:var(--afro-border);color:var(--afro-primary)}
+
+    /* ============ PIPELINE ============ */
+    .pipeline-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .filter-group{display:flex;gap:5px}
+    .filter-btn{padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-family:inherit;font-size:11px;font-weight:500;cursor:pointer;transition:var(--transition)}
+    .filter-btn:hover{border-color:var(--border-hover);color:var(--text-primary)}
+    .filter-btn.active{background:rgba(255,255,255,0.1);color:var(--text-primary);border-color:var(--border-hover)}
+    .filter-btn.phonk.active{background:var(--phonk-bg);color:var(--phonk-primary);border-color:var(--phonk-border)}
+    .filter-btn.kpop.active{background:var(--kpop-bg);color:var(--kpop-primary);border-color:var(--kpop-border)}
+    .filter-btn.afro.active{background:var(--afro-bg);color:var(--afro-primary);border-color:var(--afro-border)}
+
+    .kanban{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;min-height:400px}
+    .kanban-column{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;display:flex;flex-direction:column}
+    .kanban-column-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+    .kanban-column-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;display:flex;align-items:center;gap:6px}
+    .kanban-column-dot{width:7px;height:7px;border-radius:50%}
+    .kanban-column-count{font-size:10px;padding:2px 7px;border-radius:10px;background:var(--bg-glass);color:var(--text-muted)}
+    .kanban-cards{flex:1;display:flex;flex-direction:column;gap:7px;min-height:80px;padding:3px;border-radius:var(--radius-sm);transition:background 0.2s}
+    .kanban-cards.drag-over{background:rgba(255,255,255,0.03);outline:2px dashed var(--border-hover);outline-offset:-2px}
+    .kanban-card{padding:12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);cursor:grab;transition:var(--transition);position:relative}
+    .kanban-card:hover{border-color:var(--border-hover);transform:translateY(-1px);box-shadow:var(--shadow)}
+    .kanban-card.dragging{opacity:0.5;cursor:grabbing}
+    .kanban-card-channel{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;padding:2px 7px;border-radius:4px;display:inline-block;margin-bottom:6px}
+    .kanban-card-channel.phonk{background:var(--phonk-bg);color:var(--phonk-primary)}
+    .kanban-card-channel.kpop{background:var(--kpop-bg);color:var(--kpop-primary)}
+    .kanban-card-channel.afro{background:var(--afro-bg);color:var(--afro-primary)}
+    .kanban-card-title{font-size:12px;font-weight:600;margin-bottom:4px;line-height:1.4}
+    .kanban-card-meta{font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:5px}
+    .kanban-card-actions{position:absolute;top:8px;right:8px;display:none;gap:3px}
+    .kanban-card:hover .kanban-card-actions{display:flex}
+    .card-action-btn{width:22px;height:22px;border:none;background:rgba(255,255,255,0.1);color:var(--text-secondary);border-radius:4px;cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+    .card-action-btn:hover{background:rgba(255,255,255,0.2);color:var(--text-primary)}
+    .card-action-btn.delete:hover{background:rgba(255,77,106,0.2);color:#ff4d6a}
+
+    /* ============ PROMPTS ============ */
+    .prompts-layout{display:grid;grid-template-columns:260px 1fr;gap:20px}
+    .prompt-sidebar{display:flex;flex-direction:column;gap:6px}
+    .prompt-category{padding:11px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg-card);cursor:pointer;transition:var(--transition);display:flex;align-items:center;gap:9px;font-size:12px;font-weight:500;color:var(--text-secondary)}
+    .prompt-category:hover{border-color:var(--border-hover);color:var(--text-primary)}
+    .prompt-category.active{color:var(--text-primary);background:var(--bg-card-hover)}
+    .prompt-category.active.phonk{border-color:var(--phonk-border)}
+    .prompt-category.active.kpop{border-color:var(--kpop-border)}
+    .prompt-category.active.afro{border-color:var(--afro-border)}
+    .prompt-category-count{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:10px;background:var(--bg-glass);color:var(--text-muted)}
+
+    .prompt-main{display:flex;flex-direction:column;gap:14px}
+    .prompt-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+    .prompt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+    .prompt-card{padding:18px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);transition:var(--transition);position:relative}
+    .prompt-card:hover{border-color:var(--border-hover);transform:translateY(-1px)}
+    .prompt-card-title{font-size:13px;font-weight:600;margin-bottom:6px}
+    .prompt-card-text{font-size:11px;color:var(--text-secondary);line-height:1.6;margin-bottom:10px;white-space:pre-wrap;max-height:80px;overflow:hidden}
+    .prompt-card-footer{display:flex;align-items:center;justify-content:space-between}
+    .prompt-tags{display:flex;gap:3px;flex-wrap:wrap}
+    .prompt-tag{font-size:9px;padding:2px 6px;border-radius:4px;background:var(--bg-glass);color:var(--text-muted)}
+    .prompt-copy-btn{padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);font-family:inherit;font-size:10px;font-weight:500;cursor:pointer;transition:var(--transition);display:flex;align-items:center;gap:4px}
+    .prompt-copy-btn:hover{border-color:var(--border-hover);color:var(--text-primary);background:var(--bg-card-hover)}
+    .prompt-copy-btn.copied{color:var(--success);border-color:rgba(77,255,195,0.3)}
+    .prompt-card-actions{position:absolute;top:10px;right:10px;display:none;gap:3px}
+    .prompt-card:hover .prompt-card-actions{display:flex}
+
+    /* AI Generate Area */
+    .ai-generate-box{background:linear-gradient(135deg,rgba(180,77,255,0.08),rgba(77,159,255,0.08));border:1px solid rgba(180,77,255,0.2);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px}
+    .ai-generate-box .section-title{margin-bottom:12px;font-size:14px}
+    .ai-input-row{display:flex;gap:8px;align-items:stretch}
+    .ai-input-row .form-input{flex:1}
+    .ai-results{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+    .ai-result-card{padding:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);display:flex;align-items:flex-start;gap:12px;animation:fadeIn 0.3s ease}
+    .ai-result-card .ai-result-text{flex:1;font-size:12px;line-height:1.6;color:var(--text-secondary);white-space:pre-wrap}
+    .ai-result-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+    .ai-loading{text-align:center;padding:20px;color:var(--text-muted);font-size:13px}
+    .ai-loading .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--phonk-primary);border-radius:50%;animation:spin 0.8s linear infinite;margin-right:8px;vertical-align:middle}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ============ CURATION ============ */
+    .curation-layout{display:grid;grid-template-columns:1fr 340px;gap:20px;min-height:500px}
+    .curation-main{display:flex;flex-direction:column;gap:14px}
+    .curation-sidebar{display:flex;flex-direction:column;gap:14px}
+
+    /* Drop Zone */
+    .drop-zone{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:40px;text-align:center;transition:var(--transition);cursor:pointer;background:var(--bg-card)}
+    .drop-zone:hover,.drop-zone.drag-hover{border-color:var(--phonk-primary);background:rgba(180,77,255,0.05)}
+    .drop-zone-icon{font-size:40px;margin-bottom:10px;opacity:0.5}
+    .drop-zone-text{font-size:13px;color:var(--text-secondary);margin-bottom:4px}
+    .drop-zone-sub{font-size:11px;color:var(--text-muted)}
+    .drop-zone input[type="file"]{display:none}
+
+    /* Track Cards */
+    .track-list{display:flex;flex-direction:column;gap:8px}
+    .track-card{padding:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);transition:var(--transition);display:flex;flex-direction:column;gap:10px}
+    .track-card:hover{border-color:var(--border-hover)}
+    .track-card.playing{border-color:var(--phonk-primary);box-shadow:0 0 20px rgba(180,77,255,0.15)}
+    .track-card.discarded{opacity:0.35}
+    .track-top{display:flex;align-items:center;gap:10px}
+    .track-play-btn{width:36px;height:36px;border-radius:50%;border:none;background:var(--phonk-gradient);color:#fff;font-size:14px;cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .track-play-btn:hover{transform:scale(1.1);box-shadow:0 2px 12px rgba(180,77,255,0.4)}
+    .track-info{flex:1;min-width:0}
+    .track-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .track-meta-row{display:flex;gap:8px;margin-top:3px;font-size:11px;color:var(--text-muted);align-items:center}
+    .track-badge{padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700}
+    .track-badge.bpm{background:rgba(77,159,255,0.15);color:var(--kpop-primary)}
+    .track-badge.energy-low{background:rgba(77,255,195,0.12);color:var(--success)}
+    .track-badge.energy-mid{background:rgba(255,208,77,0.15);color:var(--warning)}
+    .track-badge.energy-high{background:rgba(255,77,106,0.15);color:var(--danger)}
+    .track-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+
+    /* Waveform */
+    .track-waveform{width:100%;height:40px;border-radius:4px;cursor:pointer;position:relative}
+    .track-waveform canvas{width:100%;height:100%;border-radius:4px}
+    .track-progress{position:absolute;top:0;left:0;height:100%;background:rgba(180,77,255,0.15);border-radius:4px;pointer-events:none;transition:width 0.1s linear}
+
+    /* Star Rating */
+    .star-rating{display:flex;gap:2px}
+    .star-rating .star{cursor:pointer;font-size:16px;color:var(--text-muted);transition:var(--transition);background:none;border:none;padding:0}
+    .star-rating .star.active{color:#ffd04d}
+    .star-rating .star:hover{transform:scale(1.2)}
+
+    /* Playlist Builder */
+    .playlist-builder{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;flex:1;display:flex;flex-direction:column}
+    .playlist-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .playlist-tracks{flex:1;display:flex;flex-direction:column;gap:4px;min-height:120px;overflow-y:auto}
+    .playlist-track{padding:10px 12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;gap:10px;cursor:grab;transition:var(--transition);font-size:12px}
+    .playlist-track:hover{border-color:var(--border-hover)}
+    .playlist-track.dragging{opacity:0.5}
+    .playlist-track-num{width:22px;height:22px;border-radius:50%;background:var(--bg-glass);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--text-muted);flex-shrink:0}
+    .playlist-track-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .playlist-track-bpm{font-size:10px;color:var(--kpop-primary);font-weight:600}
+    .playlist-track-remove{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:12px;padding:2px}
+    .playlist-track-remove:hover{color:var(--danger)}
+    .playlist-empty{text-align:center;padding:30px;color:var(--text-muted);font-size:12px}
+    .playlist-actions{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap}
+
+    /* Now Playing Bar */
+    .now-playing{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;display:flex;align-items:center;gap:12px}
+    .now-playing.hidden{display:none}
+    .np-btn{width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:var(--transition);flex-shrink:0}
+    .np-play{background:var(--phonk-gradient);color:#fff}.np-play:hover{box-shadow:0 2px 12px rgba(180,77,255,0.4)}
+    .np-skip{background:var(--bg-glass);color:var(--text-secondary)}.np-skip:hover{color:var(--text-primary)}
+    .np-info{flex:1;min-width:0}
+    .np-title{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .np-time{font-size:10px;color:var(--text-muted)}
+    .np-progress{flex:2;height:4px;background:var(--bg-glass);border-radius:2px;cursor:pointer;position:relative}
+    .np-progress-fill{height:100%;background:var(--phonk-gradient);border-radius:2px;transition:width 0.1s linear}
+    .np-volume{display:flex;align-items:center;gap:6px}
+    .np-volume-slider{width:80px;height:4px;-webkit-appearance:none;appearance:none;background:var(--bg-glass);border-radius:2px;outline:none;cursor:pointer}
+    .np-volume-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--text-primary);cursor:pointer}
+
+    /* ============ CALENDAR ============ */
+    .calendar-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .calendar-nav{display:flex;align-items:center;gap:14px}
+    .calendar-month{font-size:20px;font-weight:700}
+    .calendar-nav-btn{width:34px;height:34px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+    .calendar-nav-btn:hover{background:var(--bg-card);color:var(--text-primary)}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+    .calendar-day-header{text-align:center;padding:10px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted)}
+    .calendar-day{min-height:90px;padding:7px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition)}
+    .calendar-day:hover{border-color:var(--border-hover)}
+    .calendar-day.other-month{opacity:0.3}
+    .calendar-day.today{border-color:var(--phonk-primary)}
+    .calendar-day-num{font-size:11px;font-weight:600;margin-bottom:3px;color:var(--text-secondary)}
+    .calendar-day.today .calendar-day-num{color:var(--phonk-primary)}
+    .calendar-event{font-size:9px;padding:2px 5px;border-radius:3px;margin-bottom:2px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .calendar-event.phonk{background:var(--phonk-bg);color:var(--phonk-primary)}
+    .calendar-event.kpop{background:var(--kpop-bg);color:var(--kpop-primary)}
+    .calendar-event.afro{background:var(--afro-bg);color:var(--afro-primary)}
+
+    /* ============ MODALS ============ */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);z-index:1000;align-items:center;justify-content:center;animation:fadeIn 0.2s ease}
+    .modal-overlay.active{display:flex}
+    .modal{background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;width:480px;max-width:90vw;max-height:85vh;overflow-y:auto;box-shadow:0 24px 48px rgba(0,0,0,0.5);animation:modalSlide 0.3s ease}
+    @keyframes modalSlide{from{opacity:0;transform:translateY(20px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .modal-title{font-size:16px;font-weight:700;margin-bottom:20px}
+
+    .form-group{margin-bottom:16px}
+    .form-label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-secondary);margin-bottom:6px}
+    .form-input,.form-select,.form-textarea{width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);font-family:inherit;font-size:12px;transition:var(--transition);outline:none}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--phonk-primary);box-shadow:0 0 0 3px rgba(180,77,255,0.1)}
+    .form-textarea{resize:vertical;min-height:80px;line-height:1.6}
+    .form-select{cursor:pointer}.form-select option{background:var(--bg-secondary)}
+    .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+
+    .channel-select-group{display:flex;gap:6px}
+    .channel-select-option{flex:1;padding:10px;border-radius:var(--radius-sm);border:2px solid var(--border);background:transparent;color:var(--text-secondary);font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:var(--transition);text-align:center}
+    .channel-select-option:hover{border-color:var(--border-hover)}
+    .channel-select-option.selected.phonk{border-color:var(--phonk-primary);color:var(--phonk-primary);background:var(--phonk-bg)}
+    .channel-select-option.selected.kpop{border-color:var(--kpop-primary);color:var(--kpop-primary);background:var(--kpop-bg)}
+    .channel-select-option.selected.afro{border-color:var(--afro-primary);color:var(--afro-primary);background:var(--afro-bg)}
+
+    /* Settings specific */
+    .provider-select{display:flex;gap:6px;margin-bottom:12px}
+    .provider-option{flex:1;padding:12px 8px;border-radius:var(--radius-sm);border:2px solid var(--border);background:transparent;color:var(--text-secondary);font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:var(--transition);text-align:center}
+    .provider-option:hover{border-color:var(--border-hover)}
+    .provider-option.selected{border-color:var(--phonk-primary);color:var(--phonk-primary);background:rgba(180,77,255,0.08)}
+    .api-status{display:flex;align-items:center;gap:6px;font-size:11px;margin-top:6px}
+    .api-status-dot{width:6px;height:6px;border-radius:50%}
+    .api-status-dot.ok{background:var(--success)}.api-status-dot.err{background:var(--danger)}.api-status-dot.none{background:var(--text-muted)}
+
+    /* TOAST */
+    .toast-container{position:fixed;bottom:20px;right:20px;z-index:2000;display:flex;flex-direction:column;gap:6px}
+    .toast{padding:12px 18px;border-radius:var(--radius);background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-primary);font-size:12px;box-shadow:var(--shadow);animation:toastIn 0.3s ease,toastOut 0.3s ease 2.7s forwards;display:flex;align-items:center;gap:8px}
+    @keyframes toastIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateX(40px)}}
+
+    .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px;color:var(--text-muted);text-align:center}
+    .empty-state-icon{font-size:40px;margin-bottom:12px;opacity:0.5}
+    .empty-state-text{font-size:13px;margin-bottom:12px}
+
+    ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}::-webkit-scrollbar-thumb:hover{background:var(--border-hover)}
+
+    @media(max-width:1200px){.kanban{grid-template-columns:repeat(3,1fr)}.curation-layout{grid-template-columns:1fr}}
+    @media(max-width:768px){.header{padding:10px 14px;flex-wrap:wrap;gap:10px}.main{padding:14px}.dashboard-grid{grid-template-columns:1fr}.kanban{grid-template-columns:1fr}.prompts-layout{grid-template-columns:1fr}.quick-add-section{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<div class="bg-effects"><div class="bg-orb bg-orb-1"></div><div class="bg-orb bg-orb-2"></div><div class="bg-orb bg-orb-3"></div></div>
+
+<div class="app">
+  <header class="header">
+    <div class="logo"><div class="logo-icon">🎵</div><span>FlowBoard</span></div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="dashboard"><span>📊</span> 대시보드</button>
+      <button class="nav-tab" data-tab="pipeline"><span>🔄</span> 파이프라인</button>
+      <button class="nav-tab" data-tab="prompts"><span>✨</span> 프롬프트</button>
+      <button class="nav-tab" data-tab="curation"><span>🎧</span> 큐레이션</button>
+      <button class="nav-tab" data-tab="calendar"><span>📅</span> 캘린더</button>
+    </nav>
+    <div class="header-actions">
+      <button class="btn btn-icon" id="btnSettings" title="설정">⚙️</button>
+      <button class="btn btn-primary" id="btnNewProject"><span>＋</span> 새 프로젝트</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <div class="tab-content active" id="tab-dashboard">
+      <div class="dashboard-grid" id="channelCards"></div>
+      <div class="section-title">⚡ 최근 활동</div>
+      <div class="activity-list" id="activityList"></div>
+      <div class="quick-add-section">
+        <button class="quick-add-btn phonk" onclick="openNewProject('phonk')">🏎️ + Drift Phonk</button>
+        <button class="quick-add-btn kpop" onclick="openNewProject('kpop')">💜 + K-pop</button>
+        <button class="quick-add-btn afro" onclick="openNewProject('afro')">🌍 + Afro House</button>
+      </div>
+    </div>
+
+    <!-- PIPELINE -->
+    <div class="tab-content" id="tab-pipeline">
+      <div class="pipeline-header">
+        <div class="section-title" style="margin-bottom:0">🔄 파이프라인</div>
+        <div class="filter-group">
+          <button class="filter-btn active" data-filter="all">전체</button>
+          <button class="filter-btn phonk" data-filter="phonk">🏎️ Phonk</button>
+          <button class="filter-btn kpop" data-filter="kpop">💜 K-pop</button>
+          <button class="filter-btn afro" data-filter="afro">🌍 Afro</button>
+        </div>
+      </div>
+      <div class="kanban" id="kanbanBoard"></div>
+    </div>
+
+    <!-- PROMPTS -->
+    <div class="tab-content" id="tab-prompts">
+      <div class="prompts-layout">
+        <div class="prompt-sidebar">
+          <div class="prompt-category active phonk" data-prompt-channel="phonk">🏎️ Drift Phonk <span class="prompt-category-count" id="pcPhonk">0</span></div>
+          <div class="prompt-category kpop" data-prompt-channel="kpop">💜 K-pop <span class="prompt-category-count" id="pcKpop">0</span></div>
+          <div class="prompt-category afro" data-prompt-channel="afro">🌍 Afro House <span class="prompt-category-count" id="pcAfro">0</span></div>
+        </div>
+        <div class="prompt-main">
+          <!-- AI Generate -->
+          <div class="ai-generate-box">
+            <div class="section-title">🤖 AI 프롬프트 생성</div>
+            <div class="ai-input-row">
+              <input type="text" class="form-input" id="aiStyleHint" placeholder="스타일 힌트 입력 (예: 어그레시브, 새벽 드라이브, 카우벨 강조...)">
+              <button class="btn btn-primary" id="btnAiGenerate" onclick="generateAiPrompts()">✨ 생성</button>
+            </div>
+            <div class="ai-results" id="aiResults"></div>
+          </div>
+          <div class="prompt-header">
+            <div class="section-title" style="margin-bottom:0" id="promptTitle">🏎️ Drift Phonk 프롬프트</div>
+            <button class="btn btn-sm" id="btnNewPrompt"><span>＋</span> 직접 추가</button>
+          </div>
+          <div class="prompt-grid" id="promptGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CURATION -->
+    <div class="tab-content" id="tab-curation">
+      <div class="curation-layout">
+        <div class="curation-main">
+          <div class="drop-zone" id="dropZone">
+            <div class="drop-zone-icon">📂</div>
+            <div class="drop-zone-text">Suno에서 다운받은 MP3/WAV 파일을 드래그하세요</div>
+            <div class="drop-zone-sub">또는 클릭해서 파일 선택</div>
+            <input type="file" id="fileInput" multiple accept="audio/*">
+          </div>
+          <!-- Now Playing -->
+          <div class="now-playing hidden" id="nowPlaying">
+            <button class="np-btn np-skip" onclick="audioEngine.prev()" title="이전">⏮</button>
+            <button class="np-btn np-play" id="npPlayBtn" onclick="audioEngine.toggle()">▶</button>
+            <button class="np-btn np-skip" onclick="audioEngine.next()" title="다음">⏭</button>
+            <div class="np-info"><div class="np-title" id="npTitle">-</div><div class="np-time" id="npTime">0:00 / 0:00</div></div>
+            <div class="np-progress" id="npProgress" onclick="audioEngine.seek(event)"><div class="np-progress-fill" id="npProgressFill"></div></div>
+            <div class="np-volume"><span style="font-size:12px">🔊</span><input type="range" class="np-volume-slider" id="npVolume" min="0" max="1" step="0.05" value="0.8" oninput="audioEngine.setVolume(this.value)"></div>
+          </div>
+          <div class="track-list" id="trackList"></div>
+        </div>
+        <div class="curation-sidebar">
+          <div class="playlist-builder">
+            <div class="playlist-header">
+              <div class="section-title" style="margin-bottom:0;font-size:13px">📋 플레이리스트</div>
+              <span style="font-size:11px;color:var(--text-muted)" id="plCount">0곡</span>
+            </div>
+            <div class="playlist-tracks" id="playlistTracks"><div class="playlist-empty">⭐ Keep한 곡이 여기에 추가됩니다</div></div>
+            <div class="playlist-actions">
+              <button class="btn btn-sm btn-primary" onclick="aiPlaylistOrder()" id="btnAiOrder">🤖 AI 순서 추천</button>
+              <button class="btn btn-sm" onclick="playPlaylist()">▶ 연속 재생</button>
+              <button class="btn btn-sm btn-danger" onclick="clearPlaylist()">🗑️ 초기화</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="tab-content" id="tab-calendar">
+      <div class="calendar-header">
+        <div class="calendar-nav">
+          <button class="calendar-nav-btn" id="calPrev">◀</button>
+          <div class="calendar-month" id="calMonth"></div>
+          <button class="calendar-nav-btn" id="calNext">▶</button>
+        </div>
+        <button class="btn btn-sm" id="calToday">오늘</button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MODALS -->
+<!-- Settings -->
+<div class="modal-overlay" id="modalSettings">
+  <div class="modal">
+    <div class="modal-title">⚙️ API 설정</div>
+    <div class="form-group">
+      <label class="form-label">AI 제공자</label>
+      <div class="provider-select">
+        <button class="provider-option selected" data-provider="deepseek">🔮 DeepSeek</button>
+        <button class="provider-option" data-provider="openai">🤖 OpenAI</button>
+        <button class="provider-option" data-provider="gemini">💎 Gemini</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">API 키</label>
+      <input type="password" class="form-input" id="settingsApiKey" placeholder="API 키를 입력하세요...">
+      <div class="api-status" id="apiStatus"><div class="api-status-dot none"></div> 설정되지 않음</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">모델 (선택)</label>
+      <input type="text" class="form-input" id="settingsModel" placeholder="기본값 사용 (비워두기)">
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">DeepSeek: deepseek-chat | OpenAI: gpt-4o-mini | Gemini: gemini-2.0-flash</div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal('modalSettings')">닫기</button>
+      <button class="btn btn-primary" onclick="saveSettings()">💾 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Project -->
+<div class="modal-overlay" id="modalNewProject">
+  <div class="modal">
+    <div class="modal-title">🎵 새 프로젝트</div>
+    <form id="formNewProject">
+      <div class="form-group"><label class="form-label">채널</label>
+        <div class="channel-select-group">
+          <button type="button" class="channel-select-option phonk proj-ch" data-channel="phonk">🏎️ Drift Phonk</button>
+          <button type="button" class="channel-select-option kpop proj-ch" data-channel="kpop">💜 K-pop</button>
+          <button type="button" class="channel-select-option afro proj-ch" data-channel="afro">🌍 Afro House</button>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">프로젝트명</label><input type="text" class="form-input" id="projectTitle" placeholder="예: Midnight Drift Phonk Mix Vol.3" required></div>
+      <div class="form-group"><label class="form-label">Suno 프롬프트 (선택)</label><textarea class="form-textarea" id="projectPrompt" placeholder="Suno 프롬프트..."></textarea></div>
+      <div class="form-group"><label class="form-label">메모 (선택)</label><textarea class="form-textarea" id="projectNotes" placeholder="메모..." style="min-height:50px"></textarea></div>
+      <div class="form-group"><label class="form-label">업로드 예정일 (선택)</label><input type="date" class="form-input" id="projectDate"></div>
+      <div class="form-actions"><button type="button" class="btn" onclick="closeModal('modalNewProject')">취소</button><button type="submit" class="btn btn-primary">만들기</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- New Prompt -->
+<div class="modal-overlay" id="modalNewPrompt">
+  <div class="modal">
+    <div class="modal-title">✨ 새 프롬프트</div>
+    <form id="formNewPrompt">
+      <div class="form-group"><label class="form-label">채널</label>
+        <div class="channel-select-group">
+          <button type="button" class="channel-select-option phonk prm-ch" data-channel="phonk">🏎️ Phonk</button>
+          <button type="button" class="channel-select-option kpop prm-ch" data-channel="kpop">💜 K-pop</button>
+          <button type="button" class="channel-select-option afro prm-ch" data-channel="afro">🌍 Afro</button>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">제목</label><input type="text" class="form-input" id="promptFormTitle" required></div>
+      <div class="form-group"><label class="form-label">프롬프트 내용</label><textarea class="form-textarea" id="promptFormText" required style="min-height:100px"></textarea></div>
+      <div class="form-group"><label class="form-label">태그 (콤마 구분)</label><input type="text" class="form-input" id="promptFormTags" placeholder="aggressive, cowbell, dark"></div>
+      <div class="form-actions"><button type="button" class="btn" onclick="closeModal('modalNewPrompt')">취소</button><button type="submit" class="btn btn-primary">저장</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Project -->
+<div class="modal-overlay" id="modalEditProject">
+  <div class="modal">
+    <div class="modal-title">✏️ 프로젝트 수정</div>
+    <form id="formEditProject">
+      <input type="hidden" id="editProjectId">
+      <div class="form-group"><label class="form-label">프로젝트명</label><input type="text" class="form-input" id="editProjectTitle" required></div>
+      <div class="form-group"><label class="form-label">Suno 프롬프트</label><textarea class="form-textarea" id="editProjectPrompt"></textarea></div>
+      <div class="form-group"><label class="form-label">메모</label><textarea class="form-textarea" id="editProjectNotes" style="min-height:50px"></textarea></div>
+      <div class="form-group"><label class="form-label">업로드 예정일</label><input type="date" class="form-input" id="editProjectDate"></div>
+      <div class="form-actions"><button type="button" class="btn" onclick="closeModal('modalEditProject')">취소</button><button type="submit" class="btn btn-primary">저장</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+// CONSTANTS
+// ============================================================
+const CH = {
+  phonk:{name:'Drift Phonk',icon:'🏎️',cls:'phonk'},
+  kpop:{name:'K-pop',icon:'💜',cls:'kpop'},
+  afro:{name:'Afro House',icon:'🌍',cls:'afro'}
+};
+const STAGES = [
+  {id:'prompt',label:'프롬프트',icon:'💬',color:'var(--stage-prompt)'},
+  {id:'suno',label:'Suno 생성',icon:'🎵',color:'var(--stage-suno)'},
+  {id:'select',label:'선곡',icon:'🎧',color:'var(--stage-select)'},
+  {id:'video',label:'영상 생성',icon:'🎬',color:'var(--stage-video)'},
+  {id:'edit',label:'CapCut 편집',icon:'✂️',color:'var(--stage-edit)'},
+  {id:'upload',label:'업로드',icon:'🚀',color:'var(--stage-upload)'}
+];
+const DEFAULT_MODELS = {deepseek:'deepseek-chat',openai:'gpt-4o-mini',gemini:'gemini-2.0-flash'};
+const API_URLS = {
+  deepseek:'https://api.deepseek.com/chat/completions',
+  openai:'https://api.openai.com/v1/chat/completions',
+  gemini: k => `https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key=${k}`
+};
+
+const GENRE_SYSTEM_PROMPTS = {
+  phonk: `You are a Suno AI music prompt expert specializing in Drift Phonk / Phonk music.
+Generate creative, detailed Suno prompts for Drift Phonk tracks. Each prompt should go in the "style" field of Suno's Custom Mode.
+Include elements like: aggressive 808 bass, cowbell, Memphis rap samples, distorted kicks, dark atmosphere, drifting vibes, specific BPM (usually 130-160), production techniques.
+Output ONLY the prompts, one per line, numbered. Each prompt should be a comma-separated list of style tags.
+Generate in English. Generate exactly 4 prompts.`,
+
+  kpop: `You are a Suno AI music prompt expert specializing in K-pop music.
+Generate creative, detailed Suno prompts for K-pop tracks. Each prompt should go in the "style" field of Suno's Custom Mode.
+Include elements like: catchy hooks, dance beats, synth pop, idol group style, specific BPM (usually 100-130), bright/dark concepts, vocal styles.
+Output ONLY the prompts, one per line, numbered. Each prompt should be a comma-separated list of style tags.
+Generate in English. Generate exactly 4 prompts.`,
+
+  afro: `You are a Suno AI music prompt expert specializing in Afro House music.
+Generate creative, detailed Suno prompts for Afro House tracks. Each prompt should go in the "style" field of Suno's Custom Mode.
+Include elements like: tribal percussion, organic drums, warm pads, African chants, deep basslines, specific BPM (usually 115-128), sun-drenched vibes.
+Output ONLY the prompts, one per line, numbered. Each prompt should be a comma-separated list of style tags.
+Generate in English. Generate exactly 4 prompts.`
+};
+
+// ============================================================
+// DATA LAYER
+// ============================================================
+const load = (k,d=[]) => { try{return JSON.parse(localStorage.getItem(k))||d}catch{return d} };
+const save = (k,v) => localStorage.setItem(k,JSON.stringify(v));
+const genId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const getProjects=()=>load('fb_projects');
+const saveProjects=p=>save('fb_projects',p);
+const getPrompts=()=>load('fb_prompts');
+const savePrompts=p=>save('fb_prompts',p);
+const getActivities=()=>load('fb_activities');
+const saveActivities=a=>save('fb_activities',a);
+const getSettings=()=>load('fb_settings',{provider:'deepseek',apiKey:'',model:''});
+const saveSettingsData=s=>save('fb_settings',s);
+const getTrackMeta=()=>load('fb_tracks');
+const saveTrackMeta=t=>save('fb_tracks',t);
+
+function addActivity(text,channel){
+  const a=getActivities();a.unshift({id:genId(),text,channel,time:new Date().toISOString()});
+  if(a.length>30)a.length=30;saveActivities(a);
+}
+function timeAgo(t){const d=Date.now()-new Date(t).getTime(),m=Math.floor(d/60000);if(m<1)return'방금 전';if(m<60)return m+'분 전';const h=Math.floor(m/60);if(h<24)return h+'시간 전';return Math.floor(h/24)+'일 전';}
+
+// ============================================================
+// TAB NAV
+// ============================================================
+let curTab='dashboard';
+document.querySelectorAll('.nav-tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');
+  curTab=t.dataset.tab;document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('tab-'+curTab).classList.add('active');render();
+}));
+function render(){
+  if(curTab==='dashboard')renderDashboard();
+  if(curTab==='pipeline')renderPipeline();
+  if(curTab==='prompts')renderPrompts();
+  if(curTab==='curation')renderCuration();
+  if(curTab==='calendar')renderCalendar();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard(){
+  const p=getProjects(),c=document.getElementById('channelCards');
+  c.innerHTML=Object.entries(CH).map(([k,ch])=>{
+    const cp=p.filter(x=>x.channel===k),ip=cp.filter(x=>x.stage!=='upload').length,done=cp.filter(x=>x.stage==='upload').length;
+    return`<div class="channel-card ${k}"><div class="channel-header"><div class="channel-icon">${ch.icon}</div><div><div class="channel-name">${ch.name}</div><div class="channel-sub">YouTube Channel</div></div></div><div class="channel-stats"><div class="stat-item"><div class="stat-value">${ip}</div><div class="stat-label">진행 중</div></div><div class="stat-item"><div class="stat-value">${done}</div><div class="stat-label">완료</div></div><div class="stat-item"><div class="stat-value">${cp.length}</div><div class="stat-label">전체</div></div></div></div>`;
+  }).join('');
+  const acts=getActivities(),al=document.getElementById('activityList');
+  if(!acts.length){al.innerHTML='<div class="empty-state" style="padding:25px"><div style="font-size:20px;opacity:0.5">📋</div><div class="empty-state-text">새 프로젝트를 만들어 시작하세요!</div></div>';return;}
+  al.innerHTML=acts.slice(0,8).map(a=>{const ch=CH[a.channel];return`<div class="activity-item"><div class="activity-dot" style="background:var(--${a.channel}-primary)"></div><span class="activity-channel-tag" style="background:var(--${a.channel}-bg);color:var(--${a.channel}-primary)">${ch?ch.name:''}</span><span class="activity-text">${a.text}</span><span class="activity-time">${timeAgo(a.time)}</span></div>`;}).join('');
+}
+
+// ============================================================
+// PIPELINE
+// ============================================================
+let pFilter='all';
+function renderPipeline(){
+  const p=getProjects(),b=document.getElementById('kanbanBoard');
+  b.innerHTML=STAGES.map(s=>{
+    const sp=p.filter(x=>(pFilter==='all'||x.channel===pFilter)&&x.stage===s.id);
+    return`<div class="kanban-column"><div class="kanban-column-header"><div class="kanban-column-title"><span class="kanban-column-dot" style="background:${s.color}"></span>${s.icon} ${s.label}</div><span class="kanban-column-count">${sp.length}</span></div><div class="kanban-cards" data-stage="${s.id}" ondragover="dOver(event)" ondragleave="dLeave(event)" ondrop="dDrop(event)">${sp.map(renderKCard).join('')}</div></div>`;
+  }).join('');
+}
+function renderKCard(p){const ch=CH[p.channel];return`<div class="kanban-card" draggable="true" data-id="${p.id}" ondragstart="dStart(event)" ondragend="dEnd(event)"><div class="kanban-card-actions"><button class="card-action-btn" onclick="editProject('${p.id}')">✏️</button><button class="card-action-btn delete" onclick="deleteProject('${p.id}')">🗑️</button></div><span class="kanban-card-channel ${p.channel}">${ch.icon} ${ch.name}</span><div class="kanban-card-title">${p.title}</div>${p.prompt?`<div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">💬 ${p.prompt.substring(0,45)}...</div>`:''}<div class="kanban-card-meta"><span>🕐 ${timeAgo(p.updatedAt||p.createdAt)}</span>${p.scheduledDate?`<span>📅 ${p.scheduledDate}</span>`:''}</div></div>`;}
+let dragId=null;
+function dStart(e){dragId=e.target.dataset.id;e.target.classList.add('dragging');e.dataTransfer.effectAllowed='move';}
+function dEnd(e){e.target.classList.remove('dragging');document.querySelectorAll('.kanban-cards').forEach(c=>c.classList.remove('drag-over'));}
+function dOver(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
+function dLeave(e){e.currentTarget.classList.remove('drag-over');}
+function dDrop(e){e.preventDefault();e.currentTarget.classList.remove('drag-over');const ns=e.currentTarget.dataset.stage;if(!dragId||!ns)return;const p=getProjects(),i=p.findIndex(x=>x.id===dragId);if(i===-1||p[i].stage===ns)return;p[i].stage=ns;p[i].updatedAt=new Date().toISOString();saveProjects(p);addActivity(`"${p[i].title}" → ${STAGES.find(s=>s.id===ns)?.label}`,p[i].channel);renderPipeline();dragId=null;}
+document.querySelectorAll('.filter-btn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filter-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');pFilter=b.dataset.filter;renderPipeline();}));
+
+// ============================================================
+// PROMPTS
+// ============================================================
+let pCh='phonk';
+document.querySelectorAll('.prompt-category').forEach(c=>c.addEventListener('click',()=>{document.querySelectorAll('.prompt-category').forEach(x=>x.classList.remove('active'));c.classList.add('active');pCh=c.dataset.promptChannel;renderPrompts();}));
+
+function renderPrompts(){
+  const pr=getPrompts(),f=pr.filter(p=>p.channel===pCh),ch=CH[pCh];
+  ['phonk','kpop','afro'].forEach(k=>{const el=document.getElementById('pc'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.textContent=pr.filter(p=>p.channel===k).length;});
+  document.getElementById('promptTitle').innerHTML=`${ch.icon} ${ch.name} 프롬프트`;
+  const g=document.getElementById('promptGrid');
+  if(!f.length){g.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">✨</div><div class="empty-state-text">저장된 프롬프트가 없습니다</div></div>';return;}
+  g.innerHTML=f.map(p=>`<div class="prompt-card"><div class="prompt-card-actions"><button class="card-action-btn delete" onclick="deletePrompt('${p.id}')">🗑️</button></div><div class="prompt-card-title">${p.title}</div><div class="prompt-card-text">${p.prompt}</div><div class="prompt-card-footer"><div class="prompt-tags">${(p.tags||[]).map(t=>`<span class="prompt-tag">${t}</span>`).join('')}</div><button class="prompt-copy-btn" onclick="copyPrompt(this,'${p.id}')">📋 복사</button></div><div style="font-size:10px;color:var(--text-muted);margin-top:6px">사용 ${p.usageCount||0}회</div></div>`).join('');
+}
+function copyPrompt(btn,id){const pr=getPrompts(),p=pr.find(x=>x.id===id);if(!p)return;navigator.clipboard.writeText(p.prompt).then(()=>{btn.classList.add('copied');btn.innerHTML='✅ 복사됨!';setTimeout(()=>{btn.classList.remove('copied');btn.innerHTML='📋 복사';},1500);p.usageCount=(p.usageCount||0)+1;savePrompts(pr);showToast('✅ 클립보드에 복사됨!');});}
+function deletePrompt(id){if(!confirm('삭제?'))return;savePrompts(getPrompts().filter(p=>p.id!==id));renderPrompts();showToast('🗑️ 삭제됨');}
+
+// ============================================================
+// AI PROMPT GENERATION
+// ============================================================
+async function generateAiPrompts(){
+  const s=getSettings();
+  if(!s.apiKey){showToast('⚠️ 먼저 설정에서 API 키를 입력하세요!');openModal('modalSettings');return;}
+  const hint=document.getElementById('aiStyleHint').value.trim();
+  const ch=CH[pCh];
+  const userMsg=hint?`Generate 4 Suno style prompts for ${ch.name} with this direction: ${hint}`:`Generate 4 creative and varied Suno style prompts for ${ch.name}`;
+  const resultsDiv=document.getElementById('aiResults');
+  resultsDiv.innerHTML='<div class="ai-loading"><span class="spinner"></span>AI가 프롬프트를 생성하고 있습니다...</div>';
+  document.getElementById('btnAiGenerate').disabled=true;
+  try{
+    const text=await callAI(GENRE_SYSTEM_PROMPTS[pCh],userMsg,s);
+    const lines=text.split('\n').filter(l=>l.trim()).map(l=>l.replace(/^\d+[\.\)\:]?\s*/,'').trim()).filter(l=>l.length>10);
+    if(!lines.length)throw new Error('응답을 파싱할 수 없습니다');
+    resultsDiv.innerHTML=lines.map((l,i)=>`<div class="ai-result-card"><div style="font-size:14px;margin-top:2px">🎵</div><div class="ai-result-text">${l}</div><div class="ai-result-actions"><button class="btn btn-sm btn-success" onclick="saveAiPrompt(this,'${pCh}',${i})">💾 저장</button><button class="prompt-copy-btn" onclick="copyText(this,'${escHtml(l)}')">📋 복사</button></div></div>`).join('');
+    window._aiResults=lines;
+  }catch(e){resultsDiv.innerHTML=`<div style="color:var(--danger);font-size:12px;padding:10px">❌ 오류: ${e.message}</div>`;}
+  document.getElementById('btnAiGenerate').disabled=false;
+}
+function escHtml(s){return s.replace(/'/g,"\\'").replace(/"/g,'&quot;');}
+function saveAiPrompt(btn,channel,idx){
+  const text=window._aiResults?.[idx];if(!text)return;
+  const title=text.substring(0,30)+'...';
+  const pr=getPrompts();pr.push({id:genId(),channel,title,prompt:text,tags:[],usageCount:0,createdAt:new Date().toISOString()});
+  savePrompts(pr);btn.textContent='✅ 저장됨';btn.disabled=true;renderPrompts();
+  addActivity(`AI 프롬프트 "${title}" 저장`,channel);showToast('💾 프롬프트 저장됨!');
+}
+function copyText(btn,text){navigator.clipboard.writeText(text.replace(/&quot;/g,'"').replace(/\\'/g,"'")).then(()=>{btn.innerHTML='✅ 복사됨!';setTimeout(()=>btn.innerHTML='📋 복사',1500);});}
+
+async function callAI(system,user,settings){
+  const{provider,apiKey,model}=settings;
+  const mdl=model||DEFAULT_MODELS[provider];
+  if(provider==='gemini'){
+    const url=API_URLS.gemini(apiKey).replace('{MODEL}',mdl);
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:system+'\n\n'+user}]}],generationConfig:{temperature:0.9}})});
+    if(!r.ok)throw new Error(`Gemini API 오류: ${r.status}`);
+    const d=await r.json();return d.candidates?.[0]?.content?.parts?.[0]?.text||'';
+  }else{
+    const url=API_URLS[provider];
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${apiKey}`},body:JSON.stringify({model:mdl,messages:[{role:'system',content:system},{role:'user',content:user}],temperature:0.9})});
+    if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(`API 오류 ${r.status}: ${e.error?.message||r.statusText}`);}
+    const d=await r.json();return d.choices?.[0]?.message?.content||'';
+  }
+}
+
+// ============================================================
+// AUDIO ENGINE & CURATION
+// ============================================================
+const audioEngine = {
+  ctx: null,
+  audio: new Audio(),
+  tracks: [], // {id, name, file, url, buffer, bpm, energy, rating, kept, waveform}
+  currentIdx: -1,
+  isPlaying: false,
+  playlistMode: false,
+  playlistOrder: [],
+  plIdx: -1,
+
+  init(){
+    this.audio.addEventListener('timeupdate',()=>this.updateProgress());
+    this.audio.addEventListener('ended',()=>{if(this.playlistMode)this.nextPlaylist();else this.isPlaying=false;updateNP();});
+    this.audio.volume=0.8;
+  },
+  getCtx(){if(!this.ctx)this.ctx=new(window.AudioContext||window.webkitAudioContext)();return this.ctx;},
+
+  async addFiles(files){
+    for(const f of files){
+      if(!f.type.startsWith('audio/'))continue;
+      const id=genId();
+      const url=URL.createObjectURL(f);
+      const track={id,name:f.name.replace(/\.[^.]+$/,''),file:f,url,buffer:null,duration:null,bpm:null,energy:null,energyLabel:'',rating:0,kept:false,waveformData:null};
+      this.tracks.push(track);
+      // Async analysis
+      this.analyzeTrack(track);
+    }
+    renderCuration();
+    showToast(`🎵 ${files.length}개 파일 추가됨`);
+  },
+
+  async analyzeTrack(track){
+    try{
+      const ctx=this.getCtx();
+      const resp=await fetch(track.url);
+      const arrBuf=await resp.arrayBuffer();
+      track.buffer=await ctx.decodeAudioData(arrBuf);
+      track.duration=track.buffer.duration;
+      track.bpm=await this.detectBPM(track.buffer);
+      const e=this.calcEnergy(track.buffer);
+      track.energy=e;
+      track.energyLabel=e<0.15?'Low':e<0.35?'Mid':'High';
+      track.waveformData=this.getWaveformData(track.buffer,200);
+      
+      // Memory Optimization: Release the large decoded audio buffer reference
+      track.buffer=null;
+      
+      renderCuration();
+    }catch(e){console.error('Analysis failed:',track.name,e);}
+  },
+
+  async detectBPM(buffer){
+    try{
+      const chan = buffer.getChannelData(0);
+      const sr = buffer.sampleRate;
+      
+      // 1. Downsample to ~1000Hz for fast processing
+      const targetSr = 1000;
+      const hop = Math.round(sr / targetSr);
+      const len = Math.min(chan.length, sr * 30); // Analyze first 30 seconds
+      const downsampled = [];
+      for (let i = 0; i < len; i += hop) {
+        downsampled.push(Math.abs(chan[i])); // Rectification
+      }
+      
+      // 2. Smooth/Envelope (simple moving average filter)
+      const win = 15; // ~15ms smoothing window
+      const env = [];
+      for (let i = 0; i < downsampled.length; i++) {
+        let sum = 0;
+        let count = 0;
+        for (let j = Math.max(0, i - win); j <= Math.min(downsampled.length - 1, i + win); j++) {
+          sum += downsampled[j];
+          count++;
+        }
+        env.push(sum / count);
+      }
+      
+      // 3. Autocorrelation (BPM range: 70 to 180)
+      // Min lag (180 BPM) = 60 * 1000 / 180 = 333 samples
+      // Max lag (70 BPM) = 60 * 1000 / 70 = 857 samples
+      const minLag = 333;
+      const maxLag = 857;
+      const ac = new Float32Array(maxLag - minLag + 1);
+      
+      let maxVal = -1;
+      let bestLag = 0;
+      
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let sum = 0;
+        let limit = env.length - lag;
+        for (let i = 0; i < limit; i += 2) {
+          sum += env[i] * env[i + lag];
+        }
+        const idx = lag - minLag;
+        ac[idx] = sum;
+        
+        if (sum > maxVal) {
+          maxVal = sum;
+          bestLag = lag;
+        }
+      }
+      
+      if (bestLag === 0) return 120;
+      let bpm = Math.round((60 * targetSr) / bestLag);
+      
+      // Simple correction for subharmonics typical in Phonk / Dance
+      if (bpm < 85) bpm *= 2;
+      return bpm;
+    }catch{return 120;}
+  },
+
+  calcEnergy(buffer){
+    const data=buffer.getChannelData(0);
+    let sum=0;
+    const step=Math.max(1,Math.floor(data.length/10000));
+    let count=0;
+    for(let i=0;i<data.length;i+=step){sum+=data[i]*data[i];count++;}
+    return Math.sqrt(sum/count);
+  },
+
+  getWaveformData(buffer,bars){
+    const data=buffer.getChannelData(0);
+    const step=Math.floor(data.length/bars);
+    const result=[];
+    for(let i=0;i<bars;i++){
+      let sum=0;const start=i*step;
+      for(let j=start;j<start+step&&j<data.length;j++)sum+=Math.abs(data[j]);
+      result.push(sum/step);
+    }
+    const max=Math.max(...result)||1;
+    return result.map(v=>v/max);
+  },
+
+  play(idx){
+    if(idx<0||idx>=this.tracks.length)return;
+    const t=this.tracks[idx];
+    this.currentIdx=idx;
+    this.audio.src=t.url;
+    this.audio.play();
+    this.isPlaying=true;
+    this.playlistMode=false;
+    updateNP();renderCuration();
+  },
+  toggle(){
+    if(this.isPlaying){this.audio.pause();this.isPlaying=false;}
+    else{this.audio.play();this.isPlaying=true;}
+    updateNP();
+  },
+  prev(){const i=this.playlistMode?this.plIdx-1:this.currentIdx-1;if(this.playlistMode&&i>=0){this.plIdx=i;this.playFromPlaylist();}else this.play(Math.max(0,this.currentIdx-1));},
+  next(){if(this.playlistMode){this.nextPlaylist();}else this.play(Math.min(this.tracks.length-1,this.currentIdx+1));},
+  seek(e){const r=e.currentTarget.getBoundingClientRect();const p=(e.clientX-r.left)/r.width;this.audio.currentTime=p*this.audio.duration;},
+  setVolume(v){this.audio.volume=v;},
+  updateProgress(){
+    const fill=document.getElementById('npProgressFill');
+    const time=document.getElementById('npTime');
+    if(!this.audio.duration)return;
+    const p=(this.audio.currentTime/this.audio.duration)*100;
+    fill.style.width=p+'%';
+    time.textContent=`${fmtTime(this.audio.currentTime)} / ${fmtTime(this.audio.duration)}`;
+    // Update track waveform progress
+    const card=document.querySelector(`.track-card[data-idx="${this.currentIdx}"] .track-progress`);
+    if(card)card.style.width=p+'%';
+  },
+  playPlaylist(order){
+    this.playlistOrder=order;this.plIdx=0;this.playlistMode=true;
+    this.playFromPlaylist();
+  },
+  playFromPlaylist(){
+    if(this.plIdx>=this.playlistOrder.length){this.playlistMode=false;this.isPlaying=false;updateNP();return;}
+    const tId=this.playlistOrder[this.plIdx];
+    const idx=this.tracks.findIndex(t=>t.id===tId);
+    if(idx===-1){this.plIdx++;this.playFromPlaylist();return;}
+    this.currentIdx=idx;
+    this.audio.src=this.tracks[idx].url;
+    this.audio.play();
+    this.isPlaying=true;
+    updateNP();renderCuration();
+  },
+  nextPlaylist(){this.plIdx++;this.playFromPlaylist();}
+};
+audioEngine.init();
+
+function fmtTime(s){if(isNaN(s))return'0:00';const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+String(sec).padStart(2,'0');}
+function updateNP(){
+  const np=document.getElementById('nowPlaying');
+  const t=audioEngine.tracks[audioEngine.currentIdx];
+  if(!t){np.classList.add('hidden');return;}
+  np.classList.remove('hidden');
+  document.getElementById('npTitle').textContent=t.name;
+  document.getElementById('npPlayBtn').textContent=audioEngine.isPlaying?'⏸':'▶';
+}
+
+// ============================================================
+// CURATION RENDER
+// ============================================================
+function renderCuration(){
+  const tracks=audioEngine.tracks;
+  const list=document.getElementById('trackList');
+  if(!tracks.length){list.innerHTML='';return;}
+  list.innerHTML=tracks.map((t,i)=>{
+    const isPlaying=audioEngine.currentIdx===i&&audioEngine.isPlaying;
+    const energyCls=t.energyLabel?'energy-'+t.energyLabel.toLowerCase():'';
+    return`<div class="track-card ${isPlaying?'playing':''} ${t.kept===false&&t.rating>0?'':''}${t.kept===null?'discarded':''}" data-idx="${i}">
+      <div class="track-top">
+        <button class="track-play-btn" onclick="audioEngine.play(${i})">${isPlaying?'⏸':'▶'}</button>
+        <div class="track-info">
+          <div class="track-name">${t.name}</div>
+          <div class="track-meta-row">
+            ${t.bpm?`<span class="track-badge bpm" onclick="editTrackBpm(event, ${i})" title="BPM 수정 클릭" style="cursor:pointer">♫ ${t.bpm} BPM ✏️</span>`:'<span class="track-badge bpm">분석 중...</span>'}
+            ${t.energyLabel?`<span class="track-badge ${energyCls}">⚡ ${t.energyLabel}</span>`:''}
+            ${t.duration?`<span>${fmtTime(t.duration)}</span>`:''}
+          </div>
+        </div>
+        <div class="track-actions">
+          <div class="star-rating">${[1,2,3,4,5].map(s=>`<button class="star ${t.rating>=s?'active':''}" onclick="setRating(${i},${s})">★</button>`).join('')}</div>
+          <button class="btn btn-sm ${t.kept?'btn-success':''}" onclick="toggleKeep(${i})" title="Keep">${t.kept?'✅ Keep':'➕ Keep'}</button>
+          <button class="btn btn-sm ${t.kept===null?'btn-danger':''}" onclick="discardTrack(${i})" title="Discard">❌</button>
+          <button class="btn btn-sm btn-danger" onclick="removeTrack(${i})" title="제거" style="font-size:10px">🗑️</button>
+        </div>
+      </div>
+      <div class="track-waveform" onclick="seekWaveform(event,${i})">
+        <canvas id="wf-${t.id}" width="800" height="40"></canvas>
+        <div class="track-progress"></div>
+      </div>
+    </div>`;
+  }).join('');
+  // Draw waveforms
+  tracks.forEach(t=>{if(t.waveformData)drawWaveform(t.id,t.waveformData,t.id===audioEngine.tracks[audioEngine.currentIdx]?.id);});
+  // Playlist
+  renderPlaylist();
+}
+
+function drawWaveform(id,data,active){
+  const c=document.getElementById('wf-'+id);if(!c)return;
+  const ctx=c.getContext('2d');
+  const w=c.width,h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const barW=w/data.length;
+  const grad=ctx.createLinearGradient(0,0,w,0);
+  if(active){grad.addColorStop(0,'#b44dff');grad.addColorStop(1,'#ff4da6');}
+  else{grad.addColorStop(0,'rgba(255,255,255,0.3)');grad.addColorStop(1,'rgba(255,255,255,0.15)');}
+  ctx.fillStyle=grad;
+  data.forEach((v,i)=>{
+    const barH=Math.max(2,v*h*0.9);
+    ctx.fillRect(i*barW,(h-barH)/2,Math.max(1,barW-1),barH);
+  });
+}
+
+function seekWaveform(e,idx){
+  const r=e.currentTarget.getBoundingClientRect();
+  const p=(e.clientX-r.left)/r.width;
+  if(audioEngine.currentIdx===idx&&audioEngine.tracks[idx].duration){
+    audioEngine.audio.currentTime=p*audioEngine.audio.duration;
+  }else{
+    audioEngine.play(idx);
+    setTimeout(()=>{audioEngine.audio.currentTime=p*audioEngine.audio.duration;},100);
+  }
+}
+
+function setRating(idx,rating){audioEngine.tracks[idx].rating=audioEngine.tracks[idx].rating===rating?0:rating;renderCuration();}
+function toggleKeep(idx){audioEngine.tracks[idx].kept=!audioEngine.tracks[idx].kept;if(audioEngine.tracks[idx].kept)audioEngine.tracks[idx].discarded=false;renderCuration();}
+function discardTrack(idx){audioEngine.tracks[idx].kept=audioEngine.tracks[idx].kept===null?false:null;renderCuration();}
+function removeTrack(idx){if(!confirm('제거?'))return;URL.revokeObjectURL(audioEngine.tracks[idx].url);audioEngine.tracks.splice(idx,1);if(audioEngine.currentIdx===idx){audioEngine.audio.pause();audioEngine.currentIdx=-1;audioEngine.isPlaying=false;updateNP();}else if(audioEngine.currentIdx>idx)audioEngine.currentIdx--;renderCuration();}
+
+function editTrackBpm(e, idx) {
+  e.stopPropagation();
+  const t = audioEngine.tracks[idx];
+  if (!t) return;
+  const newBpm = prompt(`"${t.name}"의 BPM을 수정하세요 (현재: ${t.bpm}):`, t.bpm);
+  if (newBpm === null) return;
+  const val = parseInt(newBpm, 10);
+  if (!isNaN(val) && val > 0) {
+    t.bpm = val;
+    renderCuration();
+    showToast(`✏️ BPM이 ${val}로 변경되었습니다.`);
+  } else {
+    showToast('⚠️ 올바른 숫자를 입력하세요.');
+  }
+}
+
+function renderPlaylist(){
+  const kept=audioEngine.tracks.filter(t=>t.kept);
+  document.getElementById('plCount').textContent=kept.length+'곡';
+  const el=document.getElementById('playlistTracks');
+  if(!kept.length){el.innerHTML='<div class="playlist-empty">⭐ Keep한 곡이 여기에 추가됩니다</div>';return;}
+  el.innerHTML=kept.map((t,i)=>`<div class="playlist-track" draggable="true" data-pl-id="${t.id}" ondragstart="plDragStart(event)" ondragend="plDragEnd(event)" ondragover="plDragOver(event)" ondrop="plDrop(event)"><span class="playlist-track-num">${i+1}</span><span class="playlist-track-name">${t.name}</span>${t.bpm?`<span class="playlist-track-bpm">${t.bpm} BPM</span>`:''}<button class="playlist-track-remove" onclick="plRemove('${t.id}')">✕</button></div>`).join('');
+}
+
+let plDragId=null;
+function plDragStart(e){plDragId=e.target.dataset.plId;e.target.classList.add('dragging');}
+function plDragEnd(e){e.target.classList.remove('dragging');plDragId=null;}
+function plDragOver(e){e.preventDefault();}
+function plDrop(e){
+  e.preventDefault();
+  const targetId=e.currentTarget.dataset.plId;
+  if(!plDragId||plDragId===targetId)return;
+  const tracks=audioEngine.tracks;
+  const dragTrack=tracks.find(t=>t.id===plDragId);
+  const targetTrack=tracks.find(t=>t.id===targetId);
+  if(!dragTrack||!targetTrack)return;
+  // Reorder kept tracks
+  const kept=tracks.filter(t=>t.kept);
+  const fromIdx=kept.indexOf(dragTrack);
+  const toIdx=kept.indexOf(targetTrack);
+  if(fromIdx===-1||toIdx===-1)return;
+  // Swap in main array by adjusting kept order tracking
+  kept.splice(fromIdx,1);kept.splice(toIdx,0,dragTrack);
+  // Reorder in main tracks array: move all kept tracks to match new order
+  const notKept=tracks.filter(t=>!t.kept);
+  audioEngine.tracks=[...notKept,...kept];
+  renderCuration();
+}
+function plRemove(id){const t=audioEngine.tracks.find(x=>x.id===id);if(t)t.kept=false;renderCuration();}
+
+function playPlaylist(){
+  const kept=audioEngine.tracks.filter(t=>t.kept);
+  if(!kept.length){showToast('⚠️ Keep한 곡이 없습니다');return;}
+  audioEngine.playPlaylist(kept.map(t=>t.id));
+  showToast('▶ 플레이리스트 연속 재생 시작!');
+}
+function clearPlaylist(){audioEngine.tracks.forEach(t=>t.kept=false);renderCuration();}
+
+async function aiPlaylistOrder(){
+  const s=getSettings();
+  if(!s.apiKey){showToast('⚠️ API 키를 설정하세요');openModal('modalSettings');return;}
+  const kept=audioEngine.tracks.filter(t=>t.kept);
+  if(kept.length<2){showToast('⚠️ 2곡 이상 Keep해야 합니다');return;}
+  const btn=document.getElementById('btnAiOrder');
+  btn.disabled=true;btn.textContent='🤖 분석 중...';
+  const trackInfo=kept.map((t,i)=>`${i+1}. "${t.name}" - BPM: ${t.bpm||'unknown'}, Energy: ${t.energyLabel||'unknown'}, Rating: ${t.rating}/5`).join('\n');
+  const systemPrompt=`You are a professional DJ and playlist curator. Given a list of tracks with BPM and energy info, suggest the optimal playback order for a smooth, engaging listening experience. Consider BPM flow (gradual changes), energy arc (build up then cool down), and overall journey. Output ONLY the reordered numbers, one per line, like "1\\n3\\n2\\n4". No explanations.`;
+  try{
+    const result=await callAI(systemPrompt,`Reorder these ${kept.length} tracks:\n${trackInfo}`,s);
+    const nums=result.match(/\d+/g)?.map(Number).filter(n=>n>=1&&n<=kept.length);
+    if(!nums||nums.length!==kept.length)throw new Error('Invalid response');
+    // Reorder
+    const newOrder=nums.map(n=>kept[n-1]);
+    // Remove all kept, then re-add in new order
+    audioEngine.tracks.forEach(t=>{ if(t.kept)t.kept=false; });
+    newOrder.forEach(t=>{const found=audioEngine.tracks.find(x=>x.id===t.id);if(found)found.kept=true;});
+    // Reorder in array
+    const notKept=audioEngine.tracks.filter(t=>!t.kept);
+    audioEngine.tracks=[...notKept,...newOrder.map(t=>audioEngine.tracks.find(x=>x.id===t.id)).filter(Boolean)];
+    audioEngine.tracks.forEach(t=>{if(newOrder.find(x=>x.id===t.id))t.kept=true;});
+    renderCuration();
+    showToast('🤖 AI가 최적 순서를 추천했습니다!');
+  }catch(e){showToast('❌ 오류: '+e.message);}
+  btn.disabled=false;btn.textContent='🤖 AI 순서 추천';
+}
+
+// Drop zone
+const dropZone=document.getElementById('dropZone');
+const fileInput=document.getElementById('fileInput');
+dropZone.addEventListener('click',()=>fileInput.click());
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag-hover');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag-hover'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag-hover');audioEngine.addFiles(e.dataTransfer.files);});
+fileInput.addEventListener('change',e=>{if(e.target.files.length)audioEngine.addFiles(e.target.files);});
+
+// ============================================================
+// CALENDAR
+// ============================================================
+let calY,calM;{const n=new Date();calY=n.getFullYear();calM=n.getMonth();}
+document.getElementById('calPrev').addEventListener('click',()=>{calM--;if(calM<0){calM=11;calY--;}renderCalendar();});
+document.getElementById('calNext').addEventListener('click',()=>{calM++;if(calM>11){calM=0;calY++;}renderCalendar();});
+document.getElementById('calToday').addEventListener('click',()=>{const n=new Date();calY=n.getFullYear();calM=n.getMonth();renderCalendar();});
+
+function renderCalendar(){
+  const mn=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  document.getElementById('calMonth').textContent=`${calY}년 ${mn[calM]}`;
+  const p=getProjects(),g=document.getElementById('calendarGrid');
+  const dh=['일','월','화','수','목','금','토'];
+  let h=dh.map(d=>`<div class="calendar-day-header">${d}</div>`).join('');
+  const fd=new Date(calY,calM,1),ld=new Date(calY,calM+1,0),sd=fd.getDay(),dim=ld.getDate();
+  const today=new Date(),ts=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const pl=new Date(calY,calM,0).getDate();
+  for(let i=sd-1;i>=0;i--)h+=`<div class="calendar-day other-month"><div class="calendar-day-num">${pl-i}</div></div>`;
+  for(let d=1;d<=dim;d++){
+    const ds=`${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dp=p.filter(x=>x.scheduledDate===ds);
+    h+=`<div class="calendar-day ${ds===ts?'today':''}" onclick="openNewProjectDate('${ds}')"><div class="calendar-day-num">${d}</div>${dp.map(x=>`<div class="calendar-event ${x.channel}">${CH[x.channel].icon} ${x.title}</div>`).join('')}</div>`;
+  }
+  const tc=sd+dim,rm=(7-tc%7)%7;
+  for(let i=1;i<=rm;i++)h+=`<div class="calendar-day other-month"><div class="calendar-day-num">${i}</div></div>`;
+  g.innerHTML=h;
+}
+
+// ============================================================
+// MODALS & FORMS
+// ============================================================
+function openModal(id){document.getElementById(id).classList.add('active');}
+function closeModal(id){document.getElementById(id).classList.remove('active');}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('active');}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-overlay.active').forEach(m=>m.classList.remove('active'));});
+
+// Settings
+document.getElementById('btnSettings').addEventListener('click',()=>{
+  const s=getSettings();
+  document.querySelectorAll('.provider-option').forEach(o=>o.classList.toggle('selected',o.dataset.provider===s.provider));
+  document.getElementById('settingsApiKey').value=s.apiKey;
+  document.getElementById('settingsModel').value=s.model;
+  updateApiStatus(s);openModal('modalSettings');
+});
+document.querySelectorAll('.provider-option').forEach(o=>o.addEventListener('click',()=>{
+  document.querySelectorAll('.provider-option').forEach(x=>x.classList.remove('selected'));o.classList.add('selected');
+}));
+function saveSettings(){
+  const provider=document.querySelector('.provider-option.selected')?.dataset.provider||'deepseek';
+  const apiKey=document.getElementById('settingsApiKey').value.trim();
+  const model=document.getElementById('settingsModel').value.trim();
+  saveSettingsData({provider,apiKey,model});
+  updateApiStatus({provider,apiKey,model});
+  showToast('💾 설정이 저장되었습니다!');closeModal('modalSettings');
+}
+function updateApiStatus(s){
+  const el=document.getElementById('apiStatus');
+  if(s.apiKey){el.innerHTML='<div class="api-status-dot ok"></div> API 키 설정됨 ('+s.provider.toUpperCase()+')';}
+  else{el.innerHTML='<div class="api-status-dot none"></div> 설정되지 않음';}
+}
+
+// New Project
+let selCh='phonk';
+document.getElementById('btnNewProject').addEventListener('click',()=>openNewProject('phonk'));
+function openNewProject(ch){selCh=ch;updChSel('.proj-ch',ch);document.getElementById('formNewProject').reset();openModal('modalNewProject');document.getElementById('projectTitle').focus();}
+function openNewProjectDate(ds){openNewProject('phonk');document.getElementById('projectDate').value=ds;}
+document.querySelectorAll('.proj-ch').forEach(b=>b.addEventListener('click',()=>{selCh=b.dataset.channel;updChSel('.proj-ch',selCh);}));
+function updChSel(sel,ch){document.querySelectorAll(sel).forEach(b=>b.classList.toggle('selected',b.dataset.channel===ch));}
+
+document.getElementById('formNewProject').addEventListener('submit',e=>{
+  e.preventDefault();const title=document.getElementById('projectTitle').value.trim();if(!title)return;
+  const p=getProjects();p.push({id:genId(),channel:selCh,title,stage:'prompt',prompt:document.getElementById('projectPrompt').value.trim(),notes:document.getElementById('projectNotes').value.trim(),scheduledDate:document.getElementById('projectDate').value||null,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+  saveProjects(p);addActivity(`새 프로젝트 "${title}" 생성`,selCh);closeModal('modalNewProject');render();showToast(`🎵 "${title}" 생성됨!`);
+});
+
+// Edit Project
+function editProject(id){const p=getProjects().find(x=>x.id===id);if(!p)return;document.getElementById('editProjectId').value=id;document.getElementById('editProjectTitle').value=p.title;document.getElementById('editProjectPrompt').value=p.prompt||'';document.getElementById('editProjectNotes').value=p.notes||'';document.getElementById('editProjectDate').value=p.scheduledDate||'';openModal('modalEditProject');}
+document.getElementById('formEditProject').addEventListener('submit',e=>{
+  e.preventDefault();const id=document.getElementById('editProjectId').value,p=getProjects(),i=p.findIndex(x=>x.id===id);if(i===-1)return;
+  p[i].title=document.getElementById('editProjectTitle').value.trim();p[i].prompt=document.getElementById('editProjectPrompt').value.trim();p[i].notes=document.getElementById('editProjectNotes').value.trim();p[i].scheduledDate=document.getElementById('editProjectDate').value||null;p[i].updatedAt=new Date().toISOString();
+  saveProjects(p);addActivity(`"${p[i].title}" 수정`,p[i].channel);closeModal('modalEditProject');render();showToast('✏️ 수정됨');
+});
+function deleteProject(id){if(!confirm('삭제?'))return;const p=getProjects(),t=p.find(x=>x.id===id);saveProjects(p.filter(x=>x.id!==id));if(t)addActivity(`"${t.title}" 삭제`,t.channel);render();showToast('🗑️ 삭제됨');}
+
+// New Prompt
+let selPCh='phonk';
+document.getElementById('btnNewPrompt').addEventListener('click',()=>{selPCh=pCh;updChSel('.prm-ch',selPCh);document.getElementById('formNewPrompt').reset();openModal('modalNewPrompt');document.getElementById('promptFormTitle').focus();});
+document.querySelectorAll('.prm-ch').forEach(b=>b.addEventListener('click',()=>{selPCh=b.dataset.channel;updChSel('.prm-ch',selPCh);}));
+document.getElementById('formNewPrompt').addEventListener('submit',e=>{
+  e.preventDefault();const title=document.getElementById('promptFormTitle').value.trim(),text=document.getElementById('promptFormText').value.trim();if(!title||!text)return;
+  const tags=document.getElementById('promptFormTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  const pr=getPrompts();pr.push({id:genId(),channel:selPCh,title,prompt:text,tags,usageCount:0,createdAt:new Date().toISOString()});
+  savePrompts(pr);addActivity(`프롬프트 "${title}" 저장`,selPCh);closeModal('modalNewPrompt');pCh=selPCh;
+  document.querySelectorAll('.prompt-category').forEach(c=>c.classList.toggle('active',c.dataset.promptChannel===pCh));
+  renderPrompts();showToast(`✨ "${title}" 저장됨!`);
+});
+
+// ============================================================
+// TOAST
+// ============================================================
+function showToast(msg){const c=document.getElementById('toastContainer'),t=document.createElement('div');t.className='toast';t.innerHTML=msg;c.appendChild(t);setTimeout(()=>t.remove(),3000);}
+
+// ============================================================
+// SEED DATA
+// ============================================================
+function seed(){
+  if(localStorage.getItem('fb_seeded2'))return;
+  savePrompts([
+    {id:genId(),channel:'phonk',title:'Aggressive Drift Phonk',prompt:'aggressive drift phonk, heavy 808 bass, cowbell, dark atmosphere, distorted kicks, 140bpm, midnight racing vibes, phonk',tags:['aggressive','cowbell','140bpm'],usageCount:3,createdAt:new Date().toISOString()},
+    {id:genId(),channel:'phonk',title:'Chill Night Drive Phonk',prompt:'chill phonk, smooth memphis rap samples, lo-fi atmosphere, driving at night, 130bpm, nostalgic, drift phonk',tags:['chill','lo-fi','130bpm'],usageCount:1,createdAt:new Date().toISOString()},
+    {id:genId(),channel:'kpop',title:'Energetic K-pop Dance',prompt:'energetic k-pop, catchy hook, dance beat, synth pop, 125bpm, bright and colorful, girl group style',tags:['dance','energetic'],usageCount:2,createdAt:new Date().toISOString()},
+    {id:genId(),channel:'afro',title:'Deep Afro House',prompt:'deep afro house, tribal percussion, warm pads, 122bpm, organic drums, african chants, sunset vibes',tags:['deep','tribal'],usageCount:0,createdAt:new Date().toISOString()}
+  ]);
+  saveProjects([
+    {id:genId(),channel:'phonk',title:'Midnight Drift Vol.4',stage:'select',prompt:'aggressive drift phonk...',notes:'카우벨 강조',scheduledDate:null,createdAt:new Date(Date.now()-86400000).toISOString(),updatedAt:new Date(Date.now()-3600000).toISOString()},
+    {id:genId(),channel:'kpop',title:'Summer K-pop Mix 2026',stage:'suno',prompt:'summer kpop dance...',notes:'',scheduledDate:'2026-07-10',createdAt:new Date(Date.now()-172800000).toISOString(),updatedAt:new Date(Date.now()-7200000).toISOString()},
+    {id:genId(),channel:'afro',title:'Sunset Afro House Mix',stage:'video',prompt:'deep afro house...',notes:'Flow Music 일몰 테마',scheduledDate:'2026-07-08',createdAt:new Date(Date.now()-259200000).toISOString(),updatedAt:new Date(Date.now()-14400000).toISOString()},
+    {id:genId(),channel:'phonk',title:'Tokyo Drift Phonk Compilation',stage:'prompt',prompt:'',notes:'일본 드리프트 느낌',scheduledDate:null,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()}
+  ]);
+  addActivity('새 프로젝트 "Tokyo Drift Phonk Compilation" 생성','phonk');
+  addActivity('"Sunset Afro House Mix" → 영상 생성','afro');
+  addActivity('"Summer K-pop Mix 2026" → Suno 생성','kpop');
+  localStorage.setItem('fb_seeded2','true');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+seed();
+renderDashboard();
+renderCalendar();
+</script>
+</body>
+</html>
